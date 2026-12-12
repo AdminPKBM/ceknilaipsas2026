@@ -261,7 +261,7 @@ $('f').addEventListener('submit', async e => {
       return `<section class="person"><div class="ph"><div class="av">${esc(title(f.nama)[0])}</div><div><h2>${esc(title(f.nama))}</h2><span>${esc(f.paket)}</span></div></div>` +
         list.map(r => {
           const ok = r.total >= CFG.kkm;
-          return `<div class="sub"><div><b>${esc(r.mapel)}</b><em>Nilai murni ${esc(r.murni)}</em><div class="bar"><i class="${ok ? '' : 'lo'}" data-w="${r.total}"></i></div></div>
+          return `<div class="sub"><div><b>${esc(r.mapel)}</b><div class="bar"><i class="${ok ? '' : 'lo'}" data-w="${r.total}"></i></div></div>
             <div><em>Nilai akhir</em><span class="tot" data-v="${r.total}">0</span></div>
             <div><span class="badge ${ok ? 'ok' : 'no'}">${ok ? 'Lulus' : 'Belum lulus'}</span></div>
             <div class="act">${ok ? `<button data-no="${r.no}">Lihat sertifikat</button>` : ''}</div></div>`;
