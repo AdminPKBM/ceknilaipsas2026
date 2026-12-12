@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cek Nilai PSAS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;700&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#10302f;--green:#0f4c4a;--gold:#b8893b;--gold2:#e6c77a;--paper:#f6f8f5;--line:#d9e1dc;--ok:#13795b;--bad:#b4402f;--muted:#5c716f}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55}
+.hero{background:linear-gradient(160deg,#0b3a38,#0f4c4a 60%,#14605c);color:#fff;padding:44px 20px 88px;text-align:center}
+.hero small{display:block;font-size:.95rem;color:var(--gold2);margin-bottom:8px}
+.hero h1{font-family:Fraunces,Georgia,serif;font-size:clamp(1.8rem,5vw,2.9rem);margin:0 0 10px;line-height:1.15}
+.hero p{margin:0 auto;max-width:520px;color:#cfe3e0}
+.wrap{max-width:760px;margin:-56px auto 40px;padding:0 16px}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 10px 30px rgba(16,48,47,.08)}
+label{font-weight:700;font-size:.95rem}
+.row{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+input{flex:1 1 220px;padding:14px 16px;font:inherit;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid var(--gold2);border-color:var(--gold)}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:14px 22px;background:var(--green);color:#fff;cursor:pointer}
+button:hover{background:#0b3a38}
+button.gold{background:var(--gold);color:#fff}
+button.ghost{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+.hint{font-size:.85rem;color:var(--muted);margin:10px 0 0}
+#out{margin-top:20px;display:grid;gap:16px}
+.msg{padding:16px;border-radius:10px;background:#fff6e5;border:1px solid #efd9a8}
+.msg.err{background:#fdeceb;border-color:#f0c2bc}
+.person{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ph{padding:16px 20px;background:#eef4f1;border-bottom:1px solid var(--line)}
+.ph h2{margin:0;font-family:Fraunces,Georgia,serif;font-size:1.35rem}
+.ph span{color:var(--muted);font-size:.9rem}
+.sub{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:12px;align-items:center;padding:16px 20px;border-top:1px solid var(--line)}
+.sub:first-of-type{border-top:0}
+.sub b{display:block}.sub em{font-style:normal;color:var(--muted);font-size:.82rem;display:block}
+.tot{font-family:Fraunces,Georgia,serif;font-size:1.6rem;font-weight:700}
+.badge{display:inline-block;padding:3px 12px;border-radius:99px;font-size:.82rem;font-weight:700}
+.badge.ok{background:#dcf3ea;color:var(--ok)}.badge.no{background:#fbe3df;color:var(--bad)}
+.sub .act{text-align:right}
+@media(max-width:600px){.sub{grid-template-columns:1fr 1fr}.sub .act{grid-column:1/-1;text-align:left}.sub .act button{width:100%}}
+footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 30px}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(8,28,27,.82);display:none;z-index:10;overflow:auto;padding:14px}
+.modal.on{display:block}
+.mbar{max-width:1123px;margin:0 auto 12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#fit{max-width:1123px;margin:0 auto;position:relative;overflow:hidden}
+.cert{width:1123px;height:794px;position:absolute;left:0;top:0;transform-origin:0 0;background:#fffdf7;color:#10302f;font-family:'Plus Jakarta Sans',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cert .b1{position:absolute;inset:18px;border:12px solid #0f4c4a}
+.cert .b2{position:absolute;inset:40px;border:2px solid #b8893b}
+.cert .b3{position:absolute;inset:48px;border:1px solid #e6c77a}
+.cert .wm{position:absolute;inset:0;display:grid;place-items:center;font:700 430px Fraunces,serif;color:#0f4c4a;opacity:.035}
+.cert .in{position:absolute;inset:70px 110px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.cert .org{font-weight:700;letter-spacing:.32em;font-size:17px;color:#0f4c4a;text-transform:uppercase}
+.cert h1{font:700 62px/1.05 Fraunces,serif;margin:14px 0 6px;color:#0f4c4a;letter-spacing:.04em}
+.cert .gl{width:260px;height:3px;background:linear-gradient(90deg,transparent,#b8893b,transparent);margin:6px 0}
+.cert .sub1{font-size:15px;letter-spacing:.14em;color:#5c716f}
+.cert .to{margin-top:22px;font-size:16px;color:#5c716f}
+.cert .nm{font:400 74px/1.2 'Pinyon Script',cursive;color:#9a6f26;margin:2px 0 0;max-width:100%}
+.cert .ln{width:70%;height:1px;background:#b8893b;margin:2px 0 14px}
+.cert .tx{font-size:18px;line-height:1.7;max-width:760px}
+.cert .tx b{color:#0f4c4a}
+.cert .ft{margin-top:auto;width:100%;display:grid;grid-template-columns:1fr 150px 1fr;align-items:end;font-size:14px}
+.cert .ft .l{text-align:left;color:#5c716f}.cert .ft .r{text-align:center}
+.cert .logo{height:78px;width:auto;max-width:200px;object-fit:contain;margin-bottom:6px}
+.cert .qr{width:92px;height:92px;display:block;margin:0 auto 6px;border:1px solid #e6c77a;padding:3px;background:#fff}
+.cert .r b{display:block;border-top:1px solid #10302f;padding-top:5px}
+.cert h1{font-size:54px!important;margin:8px 0 4px!important}
+.cert .to{margin-top:14px!important}
+.cert .nm{font-size:68px!important}
+.cert svg{display:block;margin:0 auto}
+.cert .no{position:absolute;bottom:62px;left:0;right:0;text-align:center;font-size:11px;color:#8a9a97;letter-spacing:.12em}
+@media print{
+ @page{size:A4 landscape;margin:0}
+ body{background:#fff}.hero,.wrap,footer,.mbar{display:none!important}
+ .modal{position:static;background:none;padding:0;overflow:visible}
+ #fit{height:794px!important;max-width:none}
+ .cert{transform:none!important}
+}
+@media(prefers-reduced-motion:no-preference){.person{animation:in .3s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <small id="lemb"></small>
+  <h1>Cek Nilai Penilaian Sumatif Akhir Semester</h1>
+  <p>Ketik nama lengkap kamu untuk melihat nilai dan mencetak sertifikat kelulusan.</p>
+</header>
+
+<main class="wrap">
+  <div class="box">
+    <label for="q">Nama lengkap</label>
+    <form class="row" id="f">
+      <input id="q" autocomplete="off" placeholder="Contoh: Lia Vivananda" required minlength="3">
+      <button type="submit">Cek nilai</button>
+    </form>
+    <p class="hint">Masukkan minimal 3 huruf. Nilai lulus: <b id="kkmTxt"></b> ke atas.</p>
+  </div>
+  <div id="out" aria-live="polite"></div>
+</main>
+<footer>Data nilai diambil langsung dari database lembaga.</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Sertifikat">
+  <div class="mbar">
+    <button class="gold" id="btnPrint">Cetak / simpan PDF</button>
+    <button class="ghost" id="btnPng">Unduh gambar (PNG)</button>
+    <button class="ghost" id="btnClose">Tutup</button>
+  </div>
+  <div id="fit"><div class="cert" id="cert"></div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+/* ====== PENGATURAN: ubah di sini ====== */
+const CFG = {
+  sheetId: '1XNinOxpfLXWBt3w0IfLSnF5-bIUsalYwoh4MzNykQAQ',
+  sheetName: 'Sheet1',
+  kkm: 70,                         // nilai minimal lulus (kolom "Nilai Total")
+  lembaga: 'PKBM Celah Cahaya',
+  kota: 'Garut',
+  kegiatan: 'Penilaian Sumatif Akhir Semester',
+  tahun: '2026',
+  pejabat: 'Kepala PKBM Celah Cahaya',
+  namaPejabat: 'Ine Yuniar Suryadi, S.Pd',
+  logo: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg8LHkNtFk5m9LFMsDHSp1apje2zgmDrjM50_sFwpgtkqOYBTflwgSL_2ZVuydIMgbdz9fEyedZWLeHZI6yF-P9BX_CPaWghmvNhkODY9MylZd6yUbTAUJ1V79q36SzrJabUM-twbhVqBBmQPKPVZXBI0o7BmYreL0EOGSWajnwBF6LDur5JBmvJIdkRpDF/s320/LOGO%20PKBM%20CELAH%20CAHAYA.png',
+  ttdQr: 'ttd-qr.png'              // gambar QR tanda tangan, taruh satu folder dengan index.html
+};
+/* ====================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+const title = s => norm(s).replace(/(^|\s)\S/g, m => m.toUpperCase());
+$('lemb').textContent = CFG.lembaga;
+$('kkmTxt').textContent = CFG.kkm;
+
+let rows = null;
+async function load() {
+  if (rows) return rows;
+  const url = `https://docs.google.com/spreadsheets/d/${CFG.sheetId}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(CFG.sheetName)}`;
+  const t = await (await fetch(url)).text();
+  const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+  rows = j.table.rows.map((r, i) => {
+    const v = k => (r.c[k] && r.c[k].v != null) ? r.c[k].v : '';
+    return { no: i + 2, murni: v(0), nama: String(v(1)).trim(), paket: v(2), mapel: v(3), nilai: v(4), perbaikan: v(5), total: Number(v(6)) };
+  }).filter(r => r.nama && r.total);
+  return rows;
+}
+
+const predikat = n => n >= 90 ? ['A', 'Sangat Baik'] : n >= 80 ? ['B', 'Baik'] : n >= 70 ? ['C', 'Cukup'] : ['D', 'Perlu Perbaikan'];
+
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const out = $('out'), q = norm($('q').value);
+  out.innerHTML = '<div class="msg">Mencari data…</div>';
+  try {
+    const data = await load();
+    const hit = data.filter(r => norm(r.nama).includes(q));
+    if (!hit.length) { out.innerHTML = '<div class="msg">Nama tidak ditemukan. Periksa ejaan atau coba tulis nama lengkap.</div>'; return; }
+    const g = {};
+    hit.forEach(r => (g[norm(r.nama)] ||= []).push(r));
+    out.innerHTML = Object.values(g).map(list => {
+      const f = list[0];
+      return `<section class="person"><div class="ph"><h2>${esc(title(f.nama))}</h2><span>${esc(f.paket)}</span></div>` +
+        list.map(r => {
+          const ok = r.total >= CFG.kkm;
+          return `<div class="sub"><div><b>${esc(r.mapel)}</b><em>Nilai murni ${esc(r.murni)}</em></div>
+            <div><em>Nilai akhir</em><span class="tot">${r.total}</span></div>
+            <div><span class="badge ${ok ? 'ok' : 'no'}">${ok ? 'Lulus' : 'Belum lulus'}</span></div>
+            <div class="act">${ok ? `<button data-no="${r.no}">Lihat sertifikat</button>` : ''}</div></div>`;
+        }).join('') + '</section>';
+    }).join('');
+  } catch (err) {
+    out.innerHTML = '<div class="msg err">Data belum bisa dimuat. Pastikan spreadsheet dibagikan sebagai "Siapa saja yang memiliki link" (Pelihat), lalu muat ulang halaman.</div>';
+  }
+});
+
+$('out').addEventListener('click', e => {
+  const b = e.target.closest('button[data-no]');
+  if (!b) return;
+  openCert(rows.find(r => r.no == b.dataset.no));
+});
+
+function certHTML(r) {
+  const [p, ket] = predikat(r.total);
+  const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const nomor = `${String(r.no).padStart(3, '0')}/PKBM/PSAS/${CFG.tahun}`;
+  return `<div class="b1"></div><div class="b2"></div><div class="b3"></div>
+  <div class="wm">${esc(CFG.lembaga[0])}</div>
+  <div class="in">
+    <img class="logo" src="${esc(CFG.logo)}" alt="Logo ${esc(CFG.lembaga)}" crossorigin="anonymous" onerror="this.style.display='none'">
+    <div class="org">${esc(CFG.lembaga)}</div>
+    <h1>SERTIFIKAT</h1><div class="gl"></div>
+    <div class="sub1">KELULUSAN ${esc(CFG.kegiatan.toUpperCase())}</div>
+    <div class="to">Dengan bangga diberikan kepada</div>
+    <div class="nm">${esc(title(r.nama))}</div><div class="ln"></div>
+    <div class="tx">peserta <b>${esc(r.paket)}</b> yang telah dinyatakan <b>LULUS</b> pada mata pelajaran
+      <b>${esc(r.mapel)}</b> dengan nilai akhir <b>${r.total}</b> (predikat <b>${p} – ${ket}</b>)
+      pada ${esc(CFG.kegiatan)} Tahun ${esc(CFG.tahun)}.</div>
+    <div class="ft">
+      <div class="l">Nomor: ${nomor}<br>${esc(CFG.kota)}, ${tgl}</div>
+      <svg width="124" height="124" viewBox="0 0 124 124"><defs><radialGradient id="g" cx="40%" cy="35%"><stop offset="0" stop-color="#f3dc9b"/><stop offset="1" stop-color="#a97a2c"/></radialGradient></defs>
+        <circle cx="62" cy="62" r="58" fill="url(#g)"/><circle cx="62" cy="62" r="47" fill="none" stroke="#fffdf7" stroke-width="2" stroke-dasharray="3 4"/>
+        <path d="M62 30l8 19 20 2-15 14 5 20-18-11-18 11 5-20-15-14 20-2z" fill="#fffdf7"/>
+        <text x="62" y="102" text-anchor="middle" font-size="10" font-weight="700" fill="#fffdf7" letter-spacing="2">LULUS</text></svg>
+      <div class="r"><img class="qr" src="${esc(CFG.ttdQr)}" alt="QR tanda tangan ${esc(CFG.namaPejabat)}" onerror="this.style.display='none'"><b>${esc(CFG.namaPejabat)}</b><br>${esc(CFG.pejabat)}</div>
+    </div>
+  </div>
+  <div class="no">SERTIFIKAT INI DITERBITKAN OTOMATIS DARI DATA RESMI LEMBAGA</div>`;
+}
+
+function fit() {
+  const w = $('fit'), c = $('cert'), s = Math.min(1, w.clientWidth / 1123);
+  c.style.transform = `scale(${s})`;
+  w.style.height = (794 * s) + 'px';
+}
+function openCert(r) {
+  $('cert').innerHTML = certHTML(r);
+  $('cert').dataset.name = r.nama + '-' + r.mapel;
+  $('modal').classList.add('on');
+  document.body.style.overflow = 'hidden';
+  fit();
+}
+$('btnClose').onclick = () => { $('modal').classList.remove('on'); document.body.style.overflow = ''; };
+$('btnPrint').onclick = () => window.print();
+$('btnPng').onclick = async () => {
+  const el = $('cert'), prev = el.style.transform;
+  el.style.transform = 'none';
+  const c = await html2canvas(el, { scale: 2, backgroundColor: '#fffdf7', useCORS: true });
+  el.style.transform = prev;
+  const a = document.createElement('a');
+  a.download = 'sertifikat-' + norm(el.dataset.name).replace(/\s+/g, '-') + '.png';
+  a.href = c.toDataURL('image/png'); a.click();
+};
+addEventListener('resize', fit);
+addEventListener('keydown', e => { if (e.key === 'Escape') $('btnClose').click(); });
+</script>
+</body>
+</html>
