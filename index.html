@@ -79,11 +79,55 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 30px
  #fit{height:794px!important;max-width:none}
  .cert{transform:none!important}
 }
-@media(prefers-reduced-motion:no-preference){.person{animation:in .3s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+.hero{position:relative;overflow:hidden}
+.hero>*{position:relative}
+[hidden]{display:none!important}
+.blob{position:absolute!important;border-radius:50%;filter:blur(50px);opacity:.45;pointer-events:none}
+.b1x{width:300px;height:300px;background:#b8893b;left:-80px;top:-100px}
+.b2x{width:340px;height:340px;background:#1f8f86;right:-100px;bottom:-140px}
+.hlogo{height:84px;width:auto;margin:0 auto 12px;display:block;background:#fff;border-radius:50%;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.snd{position:absolute!important;top:14px;right:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);padding:8px 14px;font-size:.82rem;border-radius:99px}
+.snd:hover{background:rgba(255,255,255,.25)}
+.ph{display:flex;gap:14px;align-items:center}
+.av{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--green),#1f8f86);color:#fff;display:grid;place-items:center;font:700 1.2rem Fraunces,serif;flex:none}
+.bar{height:6px;background:#e6ece9;border-radius:9px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:9px;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.bar i.lo{background:#d98b80}
+.spin{width:20px;height:20px;border:3px solid #e6c77a;border-top-color:var(--green);border-radius:50%;display:inline-block;vertical-align:middle;margin-right:10px;animation:sp .8s linear infinite}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+.cn{position:absolute;width:48px;height:48px;border:3px solid #b8893b}
+.cn.a{top:32px;left:32px;border-right:0;border-bottom:0}.cn.b{top:32px;right:32px;border-left:0;border-bottom:0}
+.cn.c{bottom:32px;left:32px;border-right:0;border-top:0}.cn.d{bottom:32px;right:32px;border-left:0;border-top:0}
+.cert{background-image:radial-gradient(circle at 50% 0,rgba(230,199,122,.2),transparent 55%),repeating-linear-gradient(45deg,rgba(15,76,74,.025) 0 2px,transparent 2px 14px)}
+.sh{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sh::after{content:"";position:absolute;top:-20%;bottom:-20%;width:180px;left:-240px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-18deg)}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes fadeup{from{opacity:0;transform:translateY(14px)}}
+@keyframes fadein{from{opacity:0}}
+@keyframes stamp{from{opacity:0;transform:scale(2.4) rotate(-25deg)}}
+@keyframes sweep{to{left:1200px}}
+@keyframes drift{to{transform:translate(60px,40px) scale(1.15)}}
+@media(prefers-reduced-motion:no-preference){
+ .person{animation:fadeup .45s ease both}
+ .hero h1,.hero p,.hero small,.hlogo{animation:fadeup .8s cubic-bezier(.2,.8,.2,1) both}
+ .hero small{animation-delay:.1s}.hero h1{animation-delay:.2s}.hero p{animation-delay:.32s}
+ .blob{animation:drift 14s ease-in-out infinite alternate}.b2x{animation-delay:-6s}
+ .modal.on{animation:fadein .35s ease}
+ .cert .in{animation:fadeup .8s .25s cubic-bezier(.2,.8,.2,1) both}
+ .cert .b1,.cert .b2,.cert .b3,.cert .cn{animation:fadein .9s both}
+ .cert svg{animation:stamp .7s 1.1s cubic-bezier(.3,1.4,.5,1) both}
+ .sh::after{animation:sweep 1.6s 1.7s ease-in-out both}
+}
+@media print{*{animation:none!important}.sh,#fx{display:none!important}}
+.cap *{animation:none!important}.cap .sh{display:none}
 </style>
 </head>
 <body>
+<canvas id="fx" aria-hidden="true"></canvas>
 <header class="hero">
+  <i class="blob b1x"></i><i class="blob b2x"></i>
+  <button class="snd" id="sndBtn" type="button" aria-pressed="true">Suara: nyala</button>
+  <img class="hlogo" id="hlogo" alt="" hidden>
   <small id="lemb"></small>
   <h1>Cek Nilai Penilaian Sumatif Akhir Semester</h1>
   <p>Ketik nama lengkap kamu untuk melihat nilai dan mencetak sertifikat kelulusan.</p>
@@ -135,6 +179,57 @@ const title = s => norm(s).replace(/(^|\s)\S/g, m => m.toUpperCase());
 $('lemb').textContent = CFG.lembaga;
 $('kkmTxt').textContent = CFG.kkm;
 
+/* ---- suara & efek ---- */
+let AC = null, soundOn = true;
+try { soundOn = localStorage.getItem('snd') !== 'off'; } catch (e) {}
+const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+function tone(f, t, d, type = 'sine', v = .12) {
+  if (!soundOn) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), s = AC.currentTime + t;
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(v, s + .02); g.gain.exponentialRampToValueAtTime(.0001, s + d);
+    o.connect(g); g.connect(AC.destination); o.start(s); o.stop(s + d + .05);
+  } catch (e) {}
+}
+const sfx = {
+  click: () => tone(660, 0, .09, 'triangle', .07),
+  pass: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .1, .55, 'triangle', .12)),
+  fail: () => [392, 330].forEach((f, i) => tone(f, i * .18, .4, 'sine', .1)),
+  cert: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * .09, 1, 'sine', .1))
+};
+const sndBtn = $('sndBtn');
+const paintSnd = () => { sndBtn.textContent = 'Suara: ' + (soundOn ? 'nyala' : 'mati'); sndBtn.setAttribute('aria-pressed', soundOn); };
+sndBtn.onclick = () => { soundOn = !soundOn; try { localStorage.setItem('snd', soundOn ? 'on' : 'off'); } catch (e) {} paintSnd(); sfx.click(); };
+paintSnd();
+document.addEventListener('click', e => { if (e.target.closest('.mbar button')) sfx.click(); });
+if (CFG.logo) { const h = $('hlogo'); h.onload = () => { h.hidden = false; }; h.src = CFG.logo; }
+
+function confetti(n) {
+  if (reduce) return;
+  const c = $('fx'), x = c.getContext('2d'), cols = ['#b8893b', '#e6c77a', '#0f4c4a', '#13795b', '#ffffff'];
+  c.width = innerWidth; c.height = innerHeight;
+  const P = Array.from({ length: n }, () => ({ x: innerWidth / 2 + (Math.random() - .5) * 240, y: innerHeight * .4, vx: (Math.random() - .5) * 15, vy: -Math.random() * 15 - 4, s: 6 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[Math.random() * 5 | 0] }));
+  let f = 0;
+  (function step() {
+    x.clearRect(0, 0, c.width, c.height);
+    P.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+    if (++f < 210) requestAnimationFrame(step); else x.clearRect(0, 0, c.width, c.height);
+  })();
+}
+function reveal(hit) {
+  const pass = hit.some(r => r.total >= CFG.kkm);
+  if (pass) { sfx.pass(); confetti(150); } else sfx.fail();
+  requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(i => { i.style.width = Math.min(100, i.dataset.w) + '%'; }));
+  document.querySelectorAll('.tot[data-v]').forEach(el => {
+    const to = +el.dataset.v, t0 = performance.now();
+    if (reduce) { el.textContent = to; return; }
+    (function tick(t) { const p = Math.min(1, (t - t0) / 1000); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); })(t0);
+  });
+}
+
 let rows = null;
 async function load() {
   if (rows) return rows;
@@ -153,7 +248,8 @@ const predikat = n => n >= 90 ? ['A', 'Sangat Baik'] : n >= 80 ? ['B', 'Baik'] :
 $('f').addEventListener('submit', async e => {
   e.preventDefault();
   const out = $('out'), q = norm($('q').value);
-  out.innerHTML = '<div class="msg">Mencari data…</div>';
+  sfx.click();
+  out.innerHTML = '<div class="msg"><span class="spin"></span>Mencari data…</div>';
   try {
     const data = await load();
     const hit = data.filter(r => norm(r.nama).includes(q));
@@ -162,15 +258,16 @@ $('f').addEventListener('submit', async e => {
     hit.forEach(r => (g[norm(r.nama)] ||= []).push(r));
     out.innerHTML = Object.values(g).map(list => {
       const f = list[0];
-      return `<section class="person"><div class="ph"><h2>${esc(title(f.nama))}</h2><span>${esc(f.paket)}</span></div>` +
+      return `<section class="person"><div class="ph"><div class="av">${esc(title(f.nama)[0])}</div><div><h2>${esc(title(f.nama))}</h2><span>${esc(f.paket)}</span></div></div>` +
         list.map(r => {
           const ok = r.total >= CFG.kkm;
-          return `<div class="sub"><div><b>${esc(r.mapel)}</b><em>Nilai murni ${esc(r.murni)}</em></div>
-            <div><em>Nilai akhir</em><span class="tot">${r.total}</span></div>
+          return `<div class="sub"><div><b>${esc(r.mapel)}</b><em>Nilai murni ${esc(r.murni)}</em><div class="bar"><i class="${ok ? '' : 'lo'}" data-w="${r.total}"></i></div></div>
+            <div><em>Nilai akhir</em><span class="tot" data-v="${r.total}">0</span></div>
             <div><span class="badge ${ok ? 'ok' : 'no'}">${ok ? 'Lulus' : 'Belum lulus'}</span></div>
             <div class="act">${ok ? `<button data-no="${r.no}">Lihat sertifikat</button>` : ''}</div></div>`;
         }).join('') + '</section>';
     }).join('');
+    reveal(hit);
   } catch (err) {
     out.innerHTML = '<div class="msg err">Data belum bisa dimuat. Pastikan spreadsheet dibagikan sebagai "Siapa saja yang memiliki link" (Pelihat), lalu muat ulang halaman.</div>';
   }
@@ -186,7 +283,7 @@ function certHTML(r) {
   const [p, ket] = predikat(r.total);
   const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const nomor = `${String(r.no).padStart(3, '0')}/PKBM/PSAS/${CFG.tahun}`;
-  return `<div class="b1"></div><div class="b2"></div><div class="b3"></div>
+  return `<div class="b1"></div><div class="b2"></div><div class="b3"></div><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i>
   <div class="wm">${esc(CFG.lembaga[0])}</div>
   <div class="in">
     <img class="logo" src="${esc(CFG.logo)}" alt="Logo ${esc(CFG.lembaga)}" crossorigin="anonymous" onerror="this.style.display='none'">
@@ -207,7 +304,7 @@ function certHTML(r) {
       <div class="r"><img class="qr" src="${esc(CFG.ttdQr)}" alt="QR tanda tangan ${esc(CFG.namaPejabat)}" onerror="this.style.display='none'"><b>${esc(CFG.namaPejabat)}</b><br>${esc(CFG.pejabat)}</div>
     </div>
   </div>
-  <div class="no">SERTIFIKAT INI DITERBITKAN OTOMATIS DARI DATA RESMI LEMBAGA</div>`;
+  <div class="no">SERTIFIKAT INI DITERBITKAN OTOMATIS DARI DATA RESMI LEMBAGA</div><div class="sh"></div>`;
 }
 
 function fit() {
@@ -221,14 +318,15 @@ function openCert(r) {
   $('modal').classList.add('on');
   document.body.style.overflow = 'hidden';
   fit();
+  sfx.cert(); confetti(110);
 }
 $('btnClose').onclick = () => { $('modal').classList.remove('on'); document.body.style.overflow = ''; };
 $('btnPrint').onclick = () => window.print();
 $('btnPng').onclick = async () => {
   const el = $('cert'), prev = el.style.transform;
-  el.style.transform = 'none';
+  el.style.transform = 'none'; el.classList.add('cap');
   const c = await html2canvas(el, { scale: 2, backgroundColor: '#fffdf7', useCORS: true });
-  el.style.transform = prev;
+  el.style.transform = prev; el.classList.remove('cap');
   const a = document.createElement('a');
   a.download = 'sertifikat-' + norm(el.dataset.name).replace(/\s+/g, '-') + '.png';
   a.href = c.toDataURL('image/png'); a.click();
