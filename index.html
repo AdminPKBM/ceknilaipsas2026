@@ -120,6 +120,13 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 30px
 }
 @media print{*{animation:none!important}.sh,#fx{display:none!important}}
 .cap *{animation:none!important}.cap .sh{display:none}
+.greet{margin:20px auto 0;max-width:580px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:14px 16px;text-align:left;font-size:.95rem;color:#e8f3f1;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.greet span{flex:1 1 260px}
+.rp{flex:none;padding:8px 16px;font-size:.82rem;background:var(--gold);border-radius:99px}
+.rp:hover{background:#9a6f26}
+.moti{background:#fff;border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;padding:16px 18px;font-family:Fraunces,Georgia,serif;font-size:1.1rem;line-height:1.6;box-shadow:0 6px 18px rgba(16,48,47,.06)}
+.moti .rp{margin-top:10px;font-family:'Plus Jakarta Sans',sans-serif}
+@media(prefers-reduced-motion:no-preference){.moti{animation:fadeup .5s .6s cubic-bezier(.2,.8,.2,1) both}.greet{animation:fadeup .8s .45s cubic-bezier(.2,.8,.2,1) both}}
 </style>
 </head>
 <body>
@@ -131,6 +138,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 30px
   <small id="lemb"></small>
   <h1>Cek Nilai Penilaian Sumatif Akhir Semester</h1>
   <p>Ketik nama lengkap kamu untuk melihat nilai dan mencetak sertifikat kelulusan.</p>
+  <div class="greet"><span id="greetTx"></span><button type="button" class="rp" id="replay">Putar sapaan</button></div>
 </header>
 
 <main class="wrap">
@@ -202,10 +210,48 @@ const sfx = {
 };
 const sndBtn = $('sndBtn');
 const paintSnd = () => { sndBtn.textContent = 'Suara: ' + (soundOn ? 'nyala' : 'mati'); sndBtn.setAttribute('aria-pressed', soundOn); };
-sndBtn.onclick = () => { soundOn = !soundOn; try { localStorage.setItem('snd', soundOn ? 'on' : 'off'); } catch (e) {} paintSnd(); sfx.click(); };
+sndBtn.onclick = () => { soundOn = !soundOn; if (!soundOn && window.speechSynthesis) speechSynthesis.cancel(); try { localStorage.setItem('snd', soundOn ? 'on' : 'off'); } catch (e) {} paintSnd(); sfx.click(); };
 paintSnd();
 document.addEventListener('click', e => { if (e.target.closest('.mbar button')) sfx.click(); });
 if (CFG.logo) { const h = $('hlogo'); h.onload = () => { h.hidden = false; }; h.src = CFG.logo; }
+
+/* ---- sapaan & motivasi (suara ucapan) ---- */
+const synth = window.speechSynthesis;
+let greetPending = true, lastMoti = '';
+function speak(text, delay = 0) {
+  if (!soundOn || !synth) return false;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'id-ID'; u.rate = .95;
+  const v = synth.getVoices().find(x => x.lang.toLowerCase().startsWith('id'));
+  if (v) u.voice = v;
+  u.onstart = () => { if (text === GREET) greetPending = false; };
+  setTimeout(() => synth.speak(u), delay);
+  return true;
+}
+const waktu = (h => h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18 ? 'sore' : 'malam')(new Date().getHours());
+const GREET = `Assalamualaikum, selamat ${waktu}! Selamat datang di layanan cek nilai ${CFG.kegiatan} ${CFG.tahun}, ${CFG.lembaga}. Silakan ketik nama lengkap Anda untuk melihat nilai.`;
+$('greetTx').textContent = GREET;
+$('replay').onclick = () => { if (!soundOn) sndBtn.click(); speak(GREET); };
+setTimeout(() => speak(GREET), 700);
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, e => {
+  if (greetPending && !e.target.closest('#f,#sndBtn,#replay')) speak(GREET);
+}));
+const M = {
+  all: [
+    n => `Selamat${n}! Kerja kerasmu membuahkan hasil yang membanggakan. Teruslah belajar, karena ilmu adalah bekal terbaik untuk masa depan.`,
+    n => `Alhamdulillah, selamat${n}! Setiap usaha yang sungguh-sungguh pasti berbuah manis. Jadikan pencapaian ini awal untuk meraih mimpi yang lebih tinggi.`,
+    n => `Hebat${n}! Kamu sudah membuktikan bahwa belajar tidak mengenal usia dan keadaan. Tetap semangat dan jangan berhenti melangkah.`
+  ],
+  some: [
+    n => `Kamu sudah melangkah dengan baik${n}. Masih ada mata pelajaran yang perlu diperbaiki, tetapi itu bukan akhir perjalanan. Segera hubungi panitia, dan tetap semangat!`
+  ],
+  none: [
+    n => `Jangan berkecil hati${n}. Setiap orang punya proses belajarnya sendiri. Segera hubungi panitia, kita cari jalan terbaik bersama. Kamu pasti bisa!`,
+    n => `Tetap semangat${n}! Kegagalan hari ini adalah pelajaran untuk berhasil esok hari. Segera hubungi panitia untuk langkah selanjutnya.`
+  ]
+};
+$('out').addEventListener('click', e => { if (e.target.closest('[data-say]')) speak(lastMoti); });
 
 function confetti(n) {
   if (reduce) return;
@@ -222,6 +268,14 @@ function confetti(n) {
 function reveal(hit) {
   const pass = hit.some(r => r.total >= CFG.kkm);
   if (pass) { sfx.pass(); confetti(150); } else sfx.fail();
+  const names = [...new Set(hit.map(r => norm(r.nama)))];
+  const nm = names.length === 1 ? ', ' + title(names[0]).split(' ')[0] : '';
+  const ok = hit.filter(r => r.total >= CFG.kkm).length;
+  const set = ok === hit.length ? M.all : ok ? M.some : M.none;
+  lastMoti = set[Math.random() * set.length | 0](nm);
+  greetPending = false;
+  $('out').insertAdjacentHTML('afterbegin', `<div class="moti"><span>${esc(lastMoti)}</span><br><button type="button" class="rp" data-say>Putar suara</button></div>`);
+  speak(lastMoti, 1300);
   requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(i => { i.style.width = Math.min(100, i.dataset.w) + '%'; }));
   document.querySelectorAll('.tot[data-v]').forEach(el => {
     const to = +el.dataset.v, t0 = performance.now();
