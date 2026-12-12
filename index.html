@@ -148,7 +148,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 30px
       <input id="q" autocomplete="off" placeholder="Contoh: Lia Vivananda" required minlength="3">
       <button type="submit">Cek nilai</button>
     </form>
-    <p class="hint">Masukkan minimal 3 huruf. Nilai lulus: <b id="kkmTxt"></b> ke atas.</p>
+    <p class="hint">Tulis nama lengkap atau nama pendek sesuai data. Nilai lulus: <b id="kkmTxt"></b> ke atas.</p>
   </div>
   <div id="out" aria-live="polite"></div>
 </main>
@@ -306,8 +306,13 @@ $('f').addEventListener('submit', async e => {
   out.innerHTML = '<div class="msg"><span class="spin"></span>Mencari data…</div>';
   try {
     const data = await load();
-    const hit = data.filter(r => norm(r.nama).includes(q));
-    if (!hit.length) { out.innerHTML = '<div class="msg">Nama tidak ditemukan. Periksa ejaan atau coba tulis nama lengkap.</div>'; return; }
+    const words = q.split(' ');
+    const hit = data.filter(r => { const nw = norm(r.nama).split(' '); return words.every(w => nw.includes(w)); });
+    if (new Set(hit.map(r => norm(r.nama))).size !== 1) {
+      sfx.fail();
+      out.innerHTML = '<div class="msg err"><b>Gagal akses.</b> Tulis nama lengkap atau nama pendek Anda sesuai data. Jika tetap gagal, hubungi panitia.</div>';
+      return;
+    }
     const g = {};
     hit.forEach(r => (g[norm(r.nama)] ||= []).push(r));
     out.innerHTML = Object.values(g).map(list => {
